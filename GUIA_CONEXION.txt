@@ -1,0 +1,45 @@
+==============================================================================
+   GUÍA RÁPIDA DE CONEXIÓN - DE LAS GARGOLAS CHAT v2.0
+==============================================================================
+
+Esta hoja contiene los pasos exactos para poner en marcha el sistema y conectar
+otros dispositivos (como tu Samsung A14) a la red local.
+
+--- PASO 1: VERIFICAR LA RED ---
+Asegúrate de que tanto tu ordenador (donde está el proyecto) como los móviles
+a conectar estén en la MISMA red Wi-Fi o conectado por cable al mismo router.
+
+--- PASO 2: INICIAR EL SERVIDOR ---
+1. Abre la terminal en la carpeta del proyecto.
+2. Ejecuta el siguiente comando:
+   
+   python manage.py runserver 0.0.0.0:8080
+
+   (Mantén esta ventana abierta. Si la cierras, el chat dejará de funcionar).
+
+--- PASO 3: CONECTARSE DESDE EL ORDENADOR PRINCIPAL ---
+Simplemente abre tu navegador y entra a:
+   http://localhost:8080/
+
+Para ver la Landing Page de bienvenida:
+   http://localhost:8080/welcome/
+
+--- PASO 4: CONECTAR OTROS DISPOSITIVOS (Samsung A14, iPhone, etc.) ---
+En el navegador del móvil (Chrome, Safari), escribe UNA de las siguientes 
+direcciones. Si una no funciona, prueba la otra:
+
+1. Opción Wi-Fi (La más probable):
+   👉 http://172.19.69.1:8080/
+
+2. Opción Cable/Ethernet:
+   👉 http://192.168.23.67:8080/
+
+--- SOLUCIÓN DE PROBLEMAS ---
+- Si la página no carga en el móvil:
+  1. Verifica que el Firewall de Windows no esté bloqueando Python.
+  2. Asegúrate de estar en la misma red WiFi.
+  3. Intenta desactivar temporalmente los datos móviles en el teléfono.
+
+==============================================================================
+   ¡DISFRUTA DE TU CHAT PRIVADO!
+==============================================================================

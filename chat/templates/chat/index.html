@@ -1,0 +1,760 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#7C3AED">
+    <title>DeLasGargolas Chat v3.0 PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 500: '#7C3AED', 600: '#6D28D9', 700: '#5B21B6', light: '#F5F3FF', dark: '#4C1D95' },
+                        dark: { bg: '#0F172A', surface: '#1E293B' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .dark .glass-panel { background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .chat-bg { background-color: #f1f5f9; background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px; }
+        .dark .chat-bg { background-color: #0b1120; background-image: radial-gradient(#1e293b 1px, transparent 1px); }
+        .mobile-view-container { display: flex; width: 100%; height: 100%; overflow: hidden; }
+        .mobile-show-chat #list-panel { display: none; }
+        .mobile-show-chat #chat-panel { display: flex; }
+        @media (max-width: 767px) { #list-panel { width: 100%; display: flex; } #chat-panel { width: 100%; display: none; } }
+        @media (min-width: 768px) { #list-panel { width: 320px; display: flex !important; } #chat-panel { flex: 1; display: flex !important; } }
+        .bottom-nav-item.active { color: #7C3AED; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-black h-[100dvh] w-full text-gray-800 dark:text-gray-100 overflow-hidden select-none">
+
+    <div class="mobile-view-container max-w-[1920px] mx-auto bg-white dark:bg-dark-bg shadow-2xl relative" id="main-container">
+
+        <!-- LIST PANEL -->
+        <div class="flex-col h-full bg-white dark:bg-slate-900 border-r border-gray-100 dark:border-slate-800 z-20 relative" id="list-panel">
+            <div class="p-4 border-b dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900 sticky top-0 z-10 glass-panel">
+                <div class="flex items-center gap-3 cursor-pointer group" onclick="openSettings()">
+                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 flex items-center justify-center text-white shadow-lg group-hover:rotate-6 transition"><i class="fas fa-ghost"></i></div>
+                     <div class="hidden md:block">
+                         <h1 class="font-bold text-lg dark:text-white leading-none">Gargolas</h1>
+                         <span class="text-[10px] text-brand-500 font-bold uppercase tracking-widest">Chat PRO</span>
+                     </div>
+                </div>
+                <div class="flex gap-2">
+                     <button onclick="openSettings()" class="w-9 h-9 bg-gray-100 dark:bg-slate-800 rounded-full flex items-center justify-center hover:bg-gray-200 transition"><i class="fas fa-cog"></i></button>
+                     <button onclick="toggleDarkMode()" class="w-9 h-9 bg-gray-100 dark:bg-slate-800 rounded-full flex items-center justify-center hover:bg-gray-200 transition"><i class="fas fa-adjust"></i></button>
+                </div>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto px-2 pb-20 md:pb-0 pt-2" id="sidebar-list-content">
+                <!-- List injected JS -->
+            </div>
+
+            <!-- Bottom Nav -->
+            <div class="md:hidden fixed bottom-0 left-0 w-full bg-white dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800 flex justify-around items-center h-16 z-30 pb-safe">
+                <button onclick="setTab('chats')" class="bottom-nav-item active w-full h-full flex flex-col items-center justify-center"><i class="fas fa-comment-dots text-xl"></i><span class="text-[10px] font-medium mt-1">Chats</span></button>
+                <button onclick="setTab('settings')" class="bottom-nav-item w-full h-full flex flex-col items-center justify-center"><i class="fas fa-sliders-h text-xl"></i><span class="text-[10px] font-medium mt-1">Ajustes</span></button>
+            </div>
+        </div>
+
+        <!-- CHAT PANEL -->
+        <div class="flex-col h-full relative bg-gray-50 dark:bg-black w-full" id="chat-panel">
+             <!-- Header -->
+            <div class="glass-panel px-4 py-3 flex justify-between items-center z-20 sticky top-0 shadow-sm transition-all duration-300">
+                <div class="flex items-center gap-3 cursor-pointer">
+                    <button class="md:hidden -ml-2 p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full transition" onclick="showListPanel()"><i class="fas fa-arrow-left"></i></button>
+                    <div id="header-avatar-container">
+                        <img src="{% static 'chat/img/logo.png' %}" id="header-avatar" class="w-10 h-10 rounded-full bg-gray-200 object-cover border border-gray-200 dark:border-slate-700">
+                    </div>
+                    <div onclick="openSettings()">
+                        <h3 class="font-bold text-base leading-tight dark:text-white" id="header-title">Sala General</h3>
+                        <p class="text-xs text-brand-500 font-medium transition-all duration-300" id="header-subtitle">En línea</p>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <button class="w-10 h-10 rounded-full text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-slate-800 hover:scale-105 transition shadow-sm active:scale-95" onclick="initiateCall()"><i class="fas fa-video"></i></button>
+                    <button class="w-10 h-10 rounded-full text-gray-500 bg-gray-50 dark:bg-slate-800 hover:scale-105 transition md:hidden" onclick="openSettings()"><i class="fas fa-ellipsis-v"></i></button>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div class="flex-1 overflow-y-auto p-4 chat-bg relative scroll-smooth" id="messages-container"></div>
+
+            <!-- Input -->
+            <div class="p-3 bg-white dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800 z-20 pb-safe shadow-lg">
+                <div class="flex items-end gap-2 max-w-4xl mx-auto">
+                    <button class="p-2 text-gray-400 hover:text-brand-500 transition" onclick="document.getElementById('file-input').click()"><i class="fas fa-paperclip text-xl"></i></button>
+                    <div class="flex-1 bg-gray-100 dark:bg-slate-800 rounded-2xl flex items-center px-4 py-2 min-h-[48px] focus-within:ring-2 ring-brand-500/50 transition duration-300">
+                        <textarea id="message-input" rows="1" class="flex-1 bg-transparent border-none focus:outline-none dark:text-white resize-none max-h-32 placeholder-gray-500" placeholder="Escribe un mensaje..." onkeypress="handleEnter(event)"></textarea>
+                    </div>
+                    <button id="mic-btn" class="p-2 text-gray-400 hover:text-red-500 transition active:scale-90" onmousedown="startAudioRecording()" onmouseup="stopAudioRecording()"><i class="fas fa-microphone text-xl"></i></button>
+                    <button onclick="sendMessage()" class="w-12 h-12 bg-gradient-to-tr from-brand-600 to-brand-500 rounded-full text-white shadow-lg flex items-center justify-center hover:scale-105 active:scale-90 transition duration-200"><i class="fas fa-paper-plane text-lg ml-0.5 mt-0.5"></i></button>
+                </div>
+                 <input type="file" id="file-input" class="hidden" onchange="handleFileUpload(this)">
+            </div>
+        </div>
+    </div>
+
+    <!-- Incoming Call Modal -->
+    <div id="incoming-call-modal" class="hidden fixed inset-0 bg-black/80 z-[70] flex flex-col items-center justify-center backdrop-blur-md animate-bounce-in">
+        <div class="bg-slate-800 p-8 rounded-3xl flex flex-col items-center shadow-2xl border border-slate-700 w-80 relative overflow-hidden">
+             <div class="absolute inset-0 bg-brand-500/10 animate-pulse"></div>
+             <div id="incoming-avatar-container" class="mb-4 z-10"></div>
+             <h3 class="text-xl text-white font-bold mb-1 z-10" id="incoming-caller-name">Desconocido</h3>
+             <p class="text-brand-400 text-sm mb-8 font-medium z-10 animate-pulse">Videollamada Entrante...</p>
+             <div class="flex gap-8 z-10">
+                 <button onclick="rejectCall()" class="w-16 h-16 rounded-full bg-red-500 text-white text-2xl shadow-lg hover:scale-110 active:scale-95 transition flex items-center justify-center"><i class="fas fa-phone-slash"></i></button>
+                 <button onclick="acceptCall()" class="w-16 h-16 rounded-full bg-green-500 text-white text-2xl shadow-lg hover:scale-110 active:scale-95 transition flex items-center justify-center animate-bounce"><i class="fas fa-video"></i></button>
+             </div>
+        </div>
+    </div>
+
+    <!-- Active Call Modal -->
+    <div id="video-call-modal" class="hidden fixed inset-0 bg-black z-[80] flex flex-col">
+        <div class="flex-1 relative bg-slate-900 group">
+            <video id="remote-video" autoplay playsinline class="w-full h-full object-cover"></video>
+            <div class="absolute bottom-24 right-4 w-32 h-48 bg-black rounded-xl border-2 border-white/20 overflow-hidden shadow-2xl transition-all hover:scale-105">
+                 <video id="local-video" autoplay playsinline muted class="w-full h-full object-cover mirror"></video>
+            </div>
+            <div class="absolute top-10 left-0 w-full text-center pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                <span class="bg-black/50 px-6 py-2 rounded-full text-white text-sm backdrop-blur border border-white/10" id="call-status-text">Conectando...</span>
+            </div>
+        </div>
+        <div class="h-24 bg-slate-900/90 backdrop-blur flex items-center justify-center gap-8 pb-4 border-t border-white/5">
+             <button onclick="toggleMute()" class="w-14 h-14 rounded-full bg-gray-700 text-white hover:bg-gray-600 active:scale-95 transition"><i class="fas fa-microphone"></i></button>
+             <button onclick="endCall()" class="w-16 h-16 rounded-full bg-red-600 text-white shadow-lg shadow-red-500/50 hover:bg-red-700 hover:scale-105 active:scale-95 transition"><i class="fas fa-phone-slash text-2xl"></i></button>
+             <button onclick="toggleCam()" class="w-14 h-14 rounded-full bg-gray-700 text-white hover:bg-gray-600 active:scale-95 transition"><i class="fas fa-video"></i></button>
+        </div>
+    </div>
+
+    <!-- Settings / Admin Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center backdrop-blur-sm p-4 animate-[fadeIn_0.2s]" onclick="if(event.target===this) toggleSettingsModal(false)">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col shadow-2xl overflow-hidden transform transition-all scale-100">
+             <div class="p-6 border-b border-gray-100 dark:border-slate-700 flex justify-between items-center bg-gray-50 dark:bg-slate-800/50">
+                 <h2 class="text-xl font-bold dark:text-white">Ajustes & Admin</h2>
+                 <button onclick="toggleSettingsModal(false)" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-times text-xl"></i></button>
+             </div>
+             
+             <div class="p-6 overflow-y-auto">
+                 <!-- User Profile Section -->
+                 <div class="mb-8 text-center">
+                     <div class="relative inline-block mb-3" id="settings-avatar-container">
+                         <!-- Initial avatar -->
+                     </div>
+                     <h3 class="text-xl font-bold dark:text-white" id="settings-username">...</h3>
+                     <p class="text-brand-500 text-sm flex items-center justify-center gap-2"><span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> En línea</p>
+                 </div>
+
+                 <!-- Admin Section -->
+                 <div id="admin-section" class="hidden animate-[slideDown_0.3s]">
+                     <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Panel de Administrador</h3>
+                     <div class="bg-gray-50 dark:bg-slate-700/50 rounded-xl p-4 mb-6 border border-gray-100 dark:border-slate-700">
+                         <p class="text-sm dark:text-white mb-3 font-medium">Usuarios Registrados</p>
+                         <div id="admin-user-list" class="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scroll">
+                             <!-- Users injected here -->
+                         </div>
+                     </div>
+                 </div>
+
+                 <button onclick="logout()" class="w-full py-3.5 text-red-500 font-bold bg-red-50 dark:bg-red-900/10 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/30 transition border border-red-100 dark:border-red-900/20">Cerrar Sesión</button>
+             </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="fixed inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl w-full max-w-sm text-center shadow-2xl border border-white/10">
+             <div class="w-24 h-24 mx-auto mb-6 bg-gradient-to-tr from-brand-600 to-brand-400 rounded-3xl flex items-center justify-center shadow-lg shadow-brand-500/50 rotate-3"><i class="fas fa-ghost text-5xl text-white"></i></div>
+             <h2 class="text-3xl font-bold dark:text-white mb-2">Bienvenido</h2>
+             <p class="text-gray-400 mb-8 text-sm">Ingresa tu alias para comenzar</p>
+             <input type="text" id="username-input" class="w-full bg-gray-100 dark:bg-slate-700/50 border border-transparent focus:border-brand-500 p-4 rounded-xl mb-4 text-center font-bold dark:text-white outline-none transition text-lg" placeholder="Tu Nombre">
+             <button onclick="setIdentity()" class="w-full bg-brand-600 text-white p-4 rounded-xl font-bold hover:bg-brand-700 hover:shadow-lg active:scale-95 transition">ENTRAR</button>
+             <p class="text-xs text-gray-500 mt-6">Admin: <b>Tranquilino Mba</b></p>
+        </div>
+    </div>
+
+    <script>
+        // --- GLOBAL STATE ---
+        const state = {
+            username: localStorage.getItem('chat_username') || "Anónimo",
+            currentRoom: 'Sala General',
+            websocket: null,
+            users: [],
+            unread: {},
+            darkMode: true,
+            isAdmin: false,
+            typingTimers: {},
+            isTyping: false,
+            
+            // WebRTC
+            localStream: null,
+            peerConnection: null,
+            isCaller: false,
+            callTarget: null,
+            rtcConfig: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] },
+            iceCandidatesQueue: [] // NEW: Queue for candidates
+        };
+
+        const DOM = {
+            localVideo: document.getElementById('local-video'),
+            remoteVideo: document.getElementById('remote-video'),
+            callModal: document.getElementById('video-call-modal'),
+            incomingModal: document.getElementById('incoming-call-modal'),
+            settingsModal: document.getElementById('settings-modal'),
+            msgContainer: document.getElementById('messages-container'),
+            msgInput: document.getElementById('message-input')
+        };
+
+        // --- SOUNDS & HAPTICS (Feedback) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(freq, type, dur) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.value = freq;
+            osc.type = type;
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + dur);
+            osc.stop(audioCtx.currentTime + dur);
+        }
+
+        function triggerFeedback(type) {
+            // Haptic
+            if(navigator.vibrate) {
+                if(type === 'sent') navigator.vibrate(20); // Quick tick
+                if(type === 'recv') navigator.vibrate([30, 50, 30]); // Double bump
+                if(type === 'call') navigator.vibrate([200, 100, 200]);
+            }
+            // Sound
+            if(type === 'sent') playTone(600, 'sine', 0.1); // High blip
+            if(type === 'recv') playTone(400, 'sine', 0.15); // Low bloop
+        }
+
+        // --- INIT ---
+        window.addEventListener('load', () => {
+            document.documentElement.classList.add('dark');
+            DOM.msgInput.addEventListener('input', handleInput);
+            if(state.username !== "Anónimo") {
+                document.getElementById('username-input').value = state.username;
+                setIdentity();
+            } else {
+                fetchUsersLogic(); // just load list
+            }
+        });
+
+        // --- AUTH & SOCKET ---
+        async function setIdentity() {
+            const val = document.getElementById('username-input').value.trim();
+            if(!val) return;
+            state.username = val;
+            localStorage.setItem('chat_username', val);
+            
+            try {
+                const fd = new FormData(); fd.append('username', val);
+                const r = await fetch('/api/login/', {method:'POST',body:fd});
+                const d = await r.json();
+                if(d.status==='ok') {
+                    state.isAdmin = d.is_admin;
+                    document.getElementById('login-modal').classList.add('hidden');
+                    document.getElementById('settings-username').innerText = state.username;
+                    // Set Profile Avatar
+                    document.getElementById('settings-avatar-container').innerHTML = getAvatar(state.username, true);
+
+                    if(state.isAdmin) document.getElementById('admin-section').classList.remove('hidden');
+                    initWebSocket();
+                    renderList('chats');
+                    // Initial fetch, then rely on socket
+                    fetchUsersLogic(); 
+                } else alert(d.message);
+            } catch(e){ console.error(e); alert("Error conexión"); }
+        }
+
+        function logout() {
+            localStorage.removeItem('chat_username');
+            location.reload();
+        }
+
+        function initWebSocket() {
+            const proto = location.protocol==='https:'?'wss':'ws';
+            state.websocket = new WebSocket(`${proto}://${location.host}/ws/chat/`);
+            state.websocket.onopen = () => state.websocket.send(JSON.stringify({type:'join', sender:state.username}));
+            state.websocket.onmessage = (e) => {
+                const msg = JSON.parse(e.data);
+                if(msg.type === 'chat_message') handleChatMessage(msg);
+                else if(msg.type === 'signal_message') handleSignalMessage(msg);
+                else if(msg.type === 'presence_update') handlePresence(msg);
+                else if(msg.type === 'user_status') handlePresence(msg);
+                else if(msg.type === 'typing') handleTyping(msg);
+            }
+            state.websocket.onclose = () => setTimeout(initWebSocket, 2000);
+        }
+
+        // --- PRESENCE & AVATARS ---
+        async function fetchUsersLogic() {
+            try {
+                const r = await fetch('/api/users/');
+                const d = await r.json();
+                state.users = d.users;
+                // Merge users to keep is_online state if needed, but simple replace is safer for sync
+                renderList('chats');
+            } catch(e){}
+        }
+
+        function handlePresence(data) {
+            if(!data.username) return;
+            const existing = state.users.find(u => u.username === data.username);
+            const isOnline = (data.status === 'online' || data.is_online === true);
+            
+            if(existing) {
+                existing.is_online = isOnline;
+            } else {
+                state.users.push({username: data.username, is_online: isOnline});
+            }
+            
+            // Re-sort: Online top
+            state.users.sort((a,b) => (b.is_online===a.is_online)? 0 : b.is_online? 1 : -1);
+            
+            // Update UI
+            renderList('chats');
+        }
+
+        // Hash-based Avatar Generator
+        function getAvatar(username, large=false) {
+             const colors = ['bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-teal-500', 'bg-orange-500'];
+             let hash = 0;
+             for (let i = 0; i < username.length; i++) hash = username.charCodeAt(i) + ((hash << 5) - hash);
+             const color = colors[Math.abs(hash) % colors.length];
+             const letter = username.charAt(0).toUpperCase();
+             const sizeClass = large ? 'w-24 h-24 text-4xl' : 'w-12 h-12 text-lg';
+             
+             return `<div class="${sizeClass} rounded-full ${color} flex items-center justify-center text-white font-bold shadow-md select-none border-2 border-white/10 tranform hover:scale-105 transition">${letter}</div>`;
+        }
+
+        // --- ADMIN ---
+        function openSettings() { toggleSettingsModal(true); populateAdminList(); }
+        function toggleSettingsModal(show) { 
+            if(show) DOM.settingsModal.classList.remove('hidden'); 
+            else DOM.settingsModal.classList.add('hidden'); 
+        }
+
+        function populateAdminList() {
+             if(!state.isAdmin) return;
+             const list = document.getElementById('admin-user-list');
+             list.innerHTML = '';
+             state.users.forEach(u => {
+                 list.innerHTML += `
+                    <div class="flex justify-between items-center bg-white dark:bg-slate-600 p-3 rounded-lg border border-gray-100 dark:border-slate-500/50">
+                        <div class="flex items-center gap-2">
+                             ${getAvatar(u.username).replace('w-12 h-12','w-8 h-8 text-xs')}
+                             <span class="text-sm dark:text-gray-200 font-bold">${u.username}</span>
+                        </div>
+                        ${u.username !== state.username ? 
+                          `<button onclick="deleteUser('${u.username}')" class="text-red-400 hover:text-red-500 text-[10px] font-bold border border-red-400/30 px-3 py-1.5 rounded-lg hover:bg-red-500/10 transition">ELIMINAR</button>` 
+                          : '<span class="text-xs text-brand-400 font-bold">TÚ</span>'}
+                    </div>`;
+             });
+        }
+
+        async function deleteUser(username) {
+            if(!confirm(`¿Seguro que deseas eliminar a ${username}?`)) return;
+            const fd = new FormData(); fd.append('username', username);
+            await fetch('/api/admin/delete_user/', {method:'POST', body:fd});
+            fetchUsersLogic(); // Sync immediately
+            setTimeout(populateAdminList, 500); 
+        }
+
+        // --- CHAT LOGIC ---
+        function handleChatMessage(data) {
+             const { sender, is_private, target } = data;
+             let show = false;
+             
+             if(state.typingTimers[sender]) {
+                 clearTimeout(state.typingTimers[sender]);
+                 state.typingTimers[sender] = null;
+                 updateTypingUI(sender, false);
+             }
+
+             if(!is_private && state.currentRoom === 'Sala General') show = true;
+             else if(is_private) {
+                 if(target === state.username && state.currentRoom === sender) show = true;
+                 else if(sender === state.username && state.currentRoom === target) show = true;
+                 
+                 if(!show && target === state.username) {
+                     state.unread[sender] = (state.unread[sender]||0)+1;
+                     triggerFeedback('recv');
+                     renderList('chats');
+                     // Toast logic here if wanted
+                 }
+             }
+             if(show) {
+                 renderMsg(data);
+                 if(sender !== state.username) triggerFeedback('recv');
+             }
+        }
+
+        function renderMsg(data) {
+            const isMe = data.sender === state.username;
+            const container = DOM.msgContainer;
+            let content = data.message;
+            if(data.attachment_url) {
+                if(data.attachment_url.match(/\.(mp3|webm|wav)$/i)) content = `<audio controls src="${data.attachment_url}" class="w-full min-w-[200px] mt-1 accent-brand-500"></audio>`;
+                else if(data.attachment_url.match(/\.(jpg|png|gif|jpeg)$/i)) content = `<img src="${data.attachment_url}" class="rounded-lg max-w-[240px] mb-2 border border-white/10">` + (data.message || '');
+                else content = `<a href="${data.attachment_url}" target="_blank" class="flex items-center gap-2 text-brand-500 underline bg-brand-50 dark:bg-brand-900/20 p-2 rounded-lg"><i class="fas fa-file"></i> Descargar Archivo</a>`;
+            }
+
+            const time = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+            const ticks = isMe ? `<span class="ml-1 text-[10px] text-blue-400"><i class="fas fa-check-double"></i></span>` : '';
+
+            const html = `
+                <div class="flex w-full mb-3 ${isMe ? 'justify-end' : 'justify-start'} animate-[fadeIn_0.2s]">
+                     <div class="px-4 py-2.5 rounded-2xl ${isMe?'bg-brand-600 text-white rounded-tr-none shadow-lg shadow-brand-500/20':'bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-100 rounded-tl-none shadow-md border border-gray-100 dark:border-slate-700'} relative group max-w-[85%]">
+                        ${!isMe ? `<p class="text-[10px] font-bold opacity-75 mb-1 text-brand-600 dark:text-brand-400">${data.sender}</p>` : ''}
+                        <div class="text-[15px] leading-relaxed break-words">${content}</div>
+                        <div class="text-[9px] opacity-70 text-right mt-1.5 -mb-1 flex justify-end items-center gap-1">
+                            ${time} ${ticks}
+                        </div>
+                     </div>
+                </div>`;
+            container.insertAdjacentHTML('beforeend', html);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage() {
+            const txt = DOM.msgInput.value.trim();
+            if(!txt) return;
+            const p = {type:'chat_message', message:txt, sender:state.username};
+            if(state.currentRoom!=='Sala General'){ p.target=state.currentRoom; p.is_private=true; }
+            state.websocket.send(JSON.stringify(p));
+            DOM.msgInput.value = '';
+            triggerFeedback('sent');
+            
+            if(state.isTyping) {
+                state.isTyping = false;
+                sendTypingStatus(false);
+            }
+        }
+
+        // --- TYPING ---
+        let typingTimeout = null;
+        function handleInput() {
+            if(!state.isTyping) {
+                state.isTyping = true;
+                sendTypingStatus(true);
+            }
+            if(typingTimeout) clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(() => {
+                state.isTyping = false;
+                sendTypingStatus(false);
+            }, 2000);
+        }
+
+        function sendTypingStatus(isTyping) {
+            if(!state.websocket) return;
+            const p = { type: 'typing', sender: state.username, is_typing: isTyping, target: state.currentRoom==='Sala General'?'Sala General':state.currentRoom, is_private:state.currentRoom!=='Sala General' };
+            state.websocket.send(JSON.stringify(p));
+        }
+
+        function handleTyping(data) {
+            const { sender, is_typing, target, is_private } = data;
+            if(sender === state.username) return; 
+
+            let isRelevant = false;
+            if(!is_private && state.currentRoom === 'Sala General' && target === 'Sala General') isRelevant = true;
+            else if(is_private && target === state.username && state.currentRoom === sender) isRelevant = true;
+            
+            if(isRelevant) updateTypingUI(sender, is_typing);
+            
+            // Sidebar update
+            const sidebarText = document.getElementById(`status-text-${sender}`);
+            if(sidebarText) {
+                 sidebarText.innerText = is_typing ? 'Escribiendo...' : (isOnline(sender) ? 'En línea' : 'Offline');
+                 sidebarText.classList.toggle('text-brand-500', is_typing);
+                 sidebarText.classList.toggle('animate-pulse', is_typing);
+            }
+        }
+        
+        function updateTypingUI(sender, isTyping) {
+            const subtitle = document.getElementById('header-subtitle');
+            if(isTyping) {
+                subtitle.innerText = `${sender} está escribiendo...`;
+                subtitle.classList.add('text-brand-500');
+            } else {
+                subtitle.innerText = 'En línea';
+                subtitle.classList.remove('text-brand-500');
+            }
+        }
+        
+        function handleEnter(e){ if(e.key==='Enter' && !e.shiftKey) {e.preventDefault(); sendMessage();} }
+
+        // --- MEDIA RECORDING ---
+        let mediaRecorder, audioChunks = [];
+        async function startAudioRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.start();
+                audioChunks = [];
+                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                document.getElementById('mic-btn').classList.add('text-red-500','animate-pulse');
+                triggerFeedback('sent');
+            } catch(e) { alert("Micrófono bloqueado."); }
+        }
+        function stopAudioRecording() {
+            if(!mediaRecorder) return;
+            document.getElementById('mic-btn').classList.remove('text-red-500','animate-pulse');
+            mediaRecorder.stop();
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(audioChunks, {type:'audio/webm'});
+                const fd = new FormData(); fd.append('audio', blob, 'voice.webm');
+                fetch('/upload_audio/', {method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                    if(d.status==='ok') {
+                        const p = {type:'chat_message', message:'', sender:state.username, attachment_url:d.url};
+                        if(state.currentRoom!=='Sala General'){ p.target=state.currentRoom; p.is_private=true; }
+                        state.websocket.send(JSON.stringify(p));
+                        triggerFeedback('sent');
+                    }
+                });
+            }
+        }
+        // File Upload
+        function handleFileUpload(input) {
+            if(input.files[0]) {
+                const fd = new FormData(); fd.append('file', input.files[0]);
+                fetch('/mock_upload/',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                    if(d.status==='ok') {
+                        const p = {type:'chat_message', message:'', sender:state.username, attachment_url:d.url};
+                        if(state.currentRoom!=='Sala General'){ p.target=state.currentRoom; p.is_private=true; }
+                        state.websocket.send(JSON.stringify(p));
+                        triggerFeedback('sent');
+                    }
+                });
+            }
+        }
+
+        // --- WEBRTC CALLS (Production Ready) ---
+        async function initiateCall() {
+            if(state.currentRoom === 'Sala General') return alert("Solo llamadas privadas.");
+            state.isCaller = true;
+            state.callTarget = state.currentRoom; // Target is the user I'm chatting with
+            
+            document.getElementById('call-status-text').innerText = "Llamando...";
+            DOM.callModal.classList.remove('hidden');
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+                state.localStream = stream;
+                DOM.localVideo.srcObject = stream;
+                
+                sendSignal('call-request', {}); 
+            } catch(e) {
+                console.error(e);
+                alert("Error acceso cámara. Verifica permisos.");
+                endCall();
+            }
+        }
+
+        async function acceptCall() {
+            DOM.incomingModal.classList.add('hidden');
+            DOM.callModal.classList.remove('hidden');
+            document.getElementById('call-status-text').innerText = "Conectando...";
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+                state.localStream = stream;
+                DOM.localVideo.srcObject = stream;
+                
+                sendSignal('call-accept', {});
+            } catch(e) { alert("Error cámara"); endCall(); }
+        }
+
+        function rejectCall() {
+            DOM.incomingModal.classList.add('hidden');
+            sendSignal('call-reject', {});
+        }
+
+        function endCall() {
+            DOM.callModal.classList.add('hidden');
+            DOM.incomingModal.classList.add('hidden');
+            if(state.localStream) state.localStream.getTracks().forEach(t=>t.stop());
+            if(state.peerConnection) state.peerConnection.close();
+            state.peerConnection = null;
+            state.iceCandidatesQueue = []; // Reset queue
+            
+            if(state.callTarget) sendSignal('end-call', {});
+            state.callTarget = null;
+        }
+
+        async function handleSignalMessage(msg) {
+            const { sender, data } = msg;
+
+            // Only process if related to me
+            if(state.callTarget && state.callTarget !== sender && data.type !== 'call-request') return; // Ignore others
+            if(!state.callTarget && data.type !== 'call-request') return; 
+
+            switch(data.type) {
+                case 'call-request':
+                    if(state.callTarget) return; // Busy
+                    state.callTarget = sender; 
+                    document.getElementById('incoming-caller-name').innerText = sender;
+                    // Avatar logic
+                    document.getElementById('incoming-avatar-container').innerHTML = getAvatar(sender, true);
+                    DOM.incomingModal.classList.remove('hidden');
+                    triggerFeedback('call');
+                    break;
+                case 'call-accept':
+                    createPeerConnection();
+                    const offer = await state.peerConnection.createOffer();
+                    await state.peerConnection.setLocalDescription(offer);
+                    sendSignal('offer', {sdp: offer});
+                    break;
+                case 'offer':
+                    if(!state.callTarget) state.callTarget = sender;
+                    createPeerConnection();
+                    await state.peerConnection.setRemoteDescription(new RTCSessionDescription(data.sdp));
+                    const answer = await state.peerConnection.createAnswer();
+                    await state.peerConnection.setLocalDescription(answer);
+                    sendSignal('answer', {sdp: answer});
+                    processIceQueue();
+                    break;
+                case 'answer':
+                    await state.peerConnection.setRemoteDescription(new RTCSessionDescription(data.sdp));
+                    processIceQueue();
+                    break;
+                case 'candidate':
+                    if(state.peerConnection && state.peerConnection.remoteDescription) {
+                        try { await state.peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch(e){}
+                    } else {
+                        state.iceCandidatesQueue.push(data.candidate);
+                    }
+                    break;
+                case 'end-call':
+                case 'call-reject':
+                    endCall();
+                    break;
+            }
+        }
+        
+        async function processIceQueue() {
+            while(state.iceCandidatesQueue.length > 0) {
+                 const c = state.iceCandidatesQueue.shift();
+                 try { await state.peerConnection.addIceCandidate(new RTCIceCandidate(c)); } catch(e){}
+            }
+        }
+
+        function createPeerConnection() {
+            state.peerConnection = new RTCPeerConnection(state.rtcConfig);
+            state.localStream.getTracks().forEach(track => {
+                state.peerConnection.addTrack(track, state.localStream);
+            });
+            state.peerConnection.onicecandidate = (e) => {
+                if(e.candidate) sendSignal('candidate', {candidate: e.candidate});
+            };
+            state.peerConnection.ontrack = (e) => {
+                DOM.remoteVideo.srcObject = e.streams[0];
+            };
+        }
+
+        function sendSignal(type, payload) {
+            state.websocket.send(JSON.stringify({
+                type: 'signal_message', sender: state.username, target: state.callTarget,
+                data: { type: type, ...payload }
+            }));
+        }
+
+        function toggleMute() { const t = state.localStream.getAudioTracks()[0]; t.enabled = !t.enabled; }
+        function toggleCam() { const t = state.localStream.getVideoTracks()[0]; t.enabled = !t.enabled; }
+
+        // --- RENDER LIST ---
+        function renderList(tab) {
+             const container = document.getElementById('sidebar-list-content');
+             
+             let html = `
+                <div onclick="switchRoom('Sala General')" class="p-3 mb-2 flex items-center gap-4 hover:bg-gray-100 dark:hover:bg-slate-800 cursor-pointer rounded-2xl transition-all duration-200 group ${state.currentRoom==='Sala General'?'bg-brand-50 dark:bg-slate-800 border-l-4 border-brand-500 shadow-md':''}">
+                    <div class="relative group-hover:scale-105 transition">
+                        <img src="{% static 'chat/img/logo.png' %}" class="w-12 h-12 rounded-full bg-slate-200 object-cover p-0.5 border-2 border-brand-100 dark:border-slate-700">
+                    </div>
+                    <div>
+                        <h4 class="font-bold dark:text-white text-base">Sala General</h4>
+                        <p class="text-xs text-gray-400 font-medium tracking-wide">CHAT PÚBLICO</p>
+                    </div>
+                </div>
+             `;
+             
+             state.users.forEach(u => {
+                 if(u.username === state.username) return;
+                 const unread = state.unread[u.username] || 0;
+                 const avatarHtml = getAvatar(u.username);
+                 
+                 html += `
+                    <div onclick="switchRoom('${u.username}')" class="p-3 mb-2 flex items-center gap-4 hover:bg-gray-100 dark:hover:bg-slate-800 cursor-pointer rounded-2xl transition-all duration-200 group ${state.currentRoom===u.username?'bg-brand-50 dark:bg-slate-800 border-l-4 border-brand-500 shadow-md':''}">
+                        <div class="relative group-hover:scale-105 transition">
+                            ${avatarHtml}
+                            <span id="status-dot-${u.username}" class="absolute bottom-0 right-0 w-3.5 h-3.5 border-2 border-white dark:border-slate-900 rounded-full shadow-sm ${u.is_online ? 'bg-green-500' : 'bg-gray-400'}"></span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                             <div class="flex justify-between items-center mb-0.5">
+                                <h4 class="font-bold dark:text-gray-100 text-sm truncate">${u.username}</h4>
+                                ${unread?`<span class="bg-brand-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm animate-pulse">${unread}</span>`:''}
+                             </div>
+                             <p class="text-xs text-gray-500 truncate" id="status-text-${u.username}">${u.is_online?'En línea':'Desconectado'}</p>
+                        </div>
+                    </div>
+                 `;
+             });
+             container.innerHTML = html;
+        }
+
+        function switchRoom(name) {
+            state.currentRoom = name;
+            state.unread[name] = 0;
+            document.getElementById('header-title').innerText = name;
+            
+            const cont = document.getElementById('header-avatar-container');
+            if(name === 'Sala General') {
+                cont.innerHTML = `<img src="{% static 'chat/img/logo.png' %}" class="w-10 h-10 rounded-full bg-gray-200 object-cover border border-gray-200 dark:border-slate-700">`;
+            } else {
+                cont.innerHTML = getAvatar(name).replace('w-12 h-12 text-lg','w-10 h-10 text-base shadow-none');
+            }
+            
+            DOM.msgContainer.innerHTML = `<div class="text-center text-xs text-gray-400 mt-4 mb-4 opacity-50 font-medium">✨ Conversación con ${name} ✨</div>`;
+            showChatPanel();
+            renderList('chats');
+        }
+
+        function showChatPanel() { document.getElementById('main-container').classList.add('mobile-show-chat'); }
+        function showListPanel() { document.getElementById('main-container').classList.remove('mobile-show-chat'); }
+        
+        function setTab(t) { 
+             document.querySelectorAll('.bottom-nav-item').forEach(b => {
+                 const isActive = b.onclick.toString().includes(`'${t}'`);
+                 b.classList.toggle('active', isActive);
+                 b.classList.toggle('text-brand-500', isActive);
+                 b.classList.toggle('text-gray-400', !isActive);
+             });
+
+             if(t === 'settings') {
+                 openSettings();
+             } else {
+                 renderList(t);
+                 showListPanel(); 
+             }
+        } 
+        function toggleDarkMode() { document.documentElement.classList.toggle('dark'); }
+    </script>
+</body>
+</html>
