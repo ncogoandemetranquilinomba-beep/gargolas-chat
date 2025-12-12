@@ -4,7 +4,7 @@ from django.http import JsonResponse
 from django.core.files.storage import FileSystemStorage
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.models import User
-from .models import UserProfile, StatusUpdate
+from .models import UserProfile, StatusUpdate, Room, Message
 
 def index(request):
     return render(request, 'chat/index.html')
@@ -69,32 +69,18 @@ def get_users(request):
     data = []
     
     # Demo Mappings
-    static_avatars = [
-        '/static/chat/img/avatar1.png', # Man
-        '/static/chat/img/avatar2.png', # Woman
-        '/static/chat/img/avatar3.png', # Gargoyle (Admin likely)
-        '/static/chat/img/avatar1.png',
-        '/static/chat/img/avatar2.png'
-    ]
-
     for i, u in enumerate(users):
         avatar = ''
         if hasattr(u, 'profile') and u.profile.avatar:
             avatar = u.profile.avatar.url
         
-        # Override for demo if empty
-        if not avatar:
-             if u.username == 'Tranquilino Mba': # Admin
-                 avatar = '/static/chat/img/avatar3.png'
-             else:
-                 # Assign deterministically
-                 avatar = static_avatars[i % 3]
-
         data.append({
             'username': u.username,
             'avatar': avatar,
             'is_online': getattr(u.profile, 'is_online', False) if hasattr(u, 'profile') else False
         })
+
+
     return JsonResponse({'users': data})
 
 @csrf_exempt
@@ -204,3 +190,44 @@ def admin_room_action(request):
             return JsonResponse({'status': 'error', 'message': str(e)})
             
     return JsonResponse({'status': 'error'})
+
+@csrf_exempt
+def api_history(request):
+    username = request.GET.get('username')
+    target = request.GET.get('target')
+    
+    if not username or not target:
+        return JsonResponse({'status': 'error', 'message': 'Missing params'})
+        
+    try:
+        if target == "Sala General":
+            room = Room.objects.get(name="Sala General")
+        else:
+            names = sorted([username, target])
+            room_name = f"dm_{names[0]}_{names[1]}"
+            room = Room.objects.get(name=room_name)
+            
+        messages = room.messages.order_by('-timestamp')[:50] # Last 50 messages
+        data = []
+        for m in reversed(messages):
+            content = m.content
+            att_url = None
+            if content and "||ATTACHMENT::" in content:
+                parts = content.split("||ATTACHMENT::")
+                content = parts[0]
+                att_url = parts[1]
+            
+            data.append({
+                'sender': m.sender.username,
+                'message': content,
+                'attachment_url': att_url,
+                'timestamp': m.timestamp.isoformat(),
+                'is_private': room.is_private,
+                'target': target 
+            })
+        return JsonResponse({'status': 'ok', 'messages': data})
+        
+    except Room.DoesNotExist:
+        return JsonResponse({'status': 'ok', 'messages': []})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)})

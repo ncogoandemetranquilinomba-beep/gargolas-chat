@@ -1,101 +1,108 @@
-# 🟣 DeLasGargolas Chat v2.0
+# GARGOLAS SYSTEM v2.0 // SECURE COMMUNICATION PLATFORM
 
-> **La evolución de la mensajería instantánea. Rápido, Seguro y Vibrante.**
+**Arquitectura Moderna de Mensajería Descentralizada con Persistencia SQLite y WebRTC.**
 
-![Status](https://img.shields.io/badge/Estado-Activo-success) ![Version](https://img.shields.io/badge/Versión-2.0-purple) ![License](https://img.shields.io/badge/Licencia-MIT-blue)
+## 1. Arquitectura del Sistema
 
-DeLasGargolas Chat es una plataforma de mensajería en tiempo real de próxima generación, diseñada para ofrecer una experiencia de usuario (UX) inmersiva y fluida. Construida con tecnologías robustas como Django Channels y estilizada con un diseño moderno "Glassmorphism" utilizando TailwindCSS, esta aplicación redefine la comunicación en redes locales y privadas.
+Este proyecto es una aplicación de chat en tiempo real construida sobre **Django Channels** (ASGI) y **Websockets**, diseñada para robustez, seguridad y persistencia de datos.
 
----
+### Stack Tecnológico:
+*   **Backend:** Python 3.10+ (Django 4.x), Daphne (ASGI Server).
+*   **Real-time Layer:** Django Channels + Redis (o InMemoryChannelLayer para dev).
+*   **Base de Datos:** SQLite3 (Persistencia de mensajes y usuarios).
+*   **Frontend:** HTML5, TailwindCSS, Vanilla JS (sin frameworks pesados).
+*   **Multimedia:** API WebRTC (Calls), Web Audio API (Notifications).
 
-## ✨ Características Principales
-
-*   **⚡ Mensajería en Tiempo Real**: Comunicación instantánea impulsada por WebSockets (Django Channels).
-*   **📱 Diseño "Mobile-First" Adaptativo**: Interfaz totalmente responsive optimizada para dispositivos modernos (Samsung A14, iPhone, etc.) con navegación inferior nativa.
-*   **🔒 Privacidad Primero**:
-    *   Salas de chat privadas y públicas.
-    *   Indicadores de cifrado de extremo a extremo (simulado visualmente).
-*   **🎨 UI/UX Premium**:
-    *   **Modo Oscuro** nativo y persistente.
-    *   Estética **Glassmorphism** (paneles translúcidos y desenfoques).
-    *   Animaciones fluidas y micro-interacciones.
-*   **📂 Compartir Multimedia**: Soporte para envío de imágenes y archivos.
-*   **📞 Llamadas de Voz y Video**: Interfaz integrada para iniciar conferencias (UI implementada).
-
----
-
-## 🛠️ Tecnologías Utilizadas
-
-### Backend
-*   **Python 3.10+**
-*   **Django 5.x**: Framework web de alto nivel.
-*   **Django Channels (Daphne)**: Manejo de protocolos asíncronos (WebSockets).
-*   **SQLite**: Base de datos ligera para despliegue rápido.
-
-### Frontend
-*   **HTML5 & JavaScript ES6+**: Lógica del cliente sin pausas.
-*   **TailwindCSS**: Framework de utilidad para diseños rápidos y consistentes.
-*   **FontAwesome**: Iconografía vectorial.
+### Flujo de Datos (Store-and-Forward):
+El sistema utiliza un patrón de **Persistencia Primero**:
+1.  Frontend envía mensaje por WebSocket.
+2.  Backend recibe el JSON.
+3.  **INSERT SQL:** El mensaje se guarda en DB con `is_delivered=False`.
+4.  Backend verifica si el destinatario está conectado (Redis/Channel Layer).
+    *   **Si Online:** Envía el mensaje y actualiza DB a `is_delivered=True`.
+    *   **Si Offline:** El mensaje queda en espera. Al reconectarse el usuario, el método `deliver_offline_messages` entrega el paquete acumulado.
 
 ---
 
-## 🚀 Instalación y Despliegue
+## 2. Instalación y Ejecución
 
-Sigue estos pasos para ejecutar el proyecto en tu máquina local:
+### Prerrequisitos:
+*   Python 3.10 o superior.
+*   pip (Gestor de paquetes).
 
-### 1. Prerrequisitos
-*   Tener instalado Python 3.8 o superior.
-*   Tener `pip` (gestor de paquetes de Python).
-
-### 2. Clonar y Configurar
+### Comandos de Inicio:
 ```bash
-# Navegar al directorio del proyecto
-cd DeLasGargolas
+# 1. Crear entorno virtual (Recomendado)
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+venv\Scripts\activate     # Windows
 
-# Instalar dependencias (se recomienda usar entorno virtual)
-pip install django channels daphne
-```
+# 2. Instalar dependencias
+pip install -r requirements.txt
 
-### 3. Ejecutar Migraciones
-```bash
+# 3. Aplicar migraciones de base de datos
 python manage.py makemigrations
 python manage.py migrate
-```
 
-### 4. Lanzar el Servidor
-Para permitir conexiones desde otros dispositivos en tu red (LAN):
-```bash
+# 4. Iniciar Servidor (Accesible en LAN)
 python manage.py runserver 0.0.0.0:8000
 ```
-*Si el puerto 8000 está ocupado, prueba con 8080.*
-
-### 5. Acceso
-*   **Local**: `http://localhost:8000`
-*   **Red (Móviles/Otros PCs)**: `http://<TU_IP_LOCAL>:8000` (Ej. `192.168.1.5:8000`)
 
 ---
 
-## 📂 Estructura del Proyecto
+## 3. Esquema de Base de Datos
+
+### Tabla `auth_user` (Django Default)
+*   **id:** Integer Primary Key.
+*   **username:** Unique Identifier.
+*   **password:** PBKDF2 Hash.
+
+### Tabla `chat_message`
+Almacena el historial completo de conversaciones.
+
+| Columna | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `id` | Integer | PK |
+| `sender_id` | FK (User) | Remitente |
+| `room_id` | FK (Room) | Sala (General o Privada) |
+| `content` | Text | Contenido del mensaje |
+| `msg_type` | Varchar | 'text', 'image', 'audio', 'call_log' |
+| `is_delivered`| Boolean | Estado de entrega al socket |
+| `is_read` | Boolean | Estado de lectura (Blue ticks) |
+| `timestamp` | Datetime | Fecha de creación |
+
+---
+
+## 4. Mapa del Proyecto
 
 ```
 DeLasGargolas/
 ├── chat/
-│   ├── consumers.py    # Lógica de WebSockets (Chat en vivo)
-│   ├── models.py       # Modelos de Datos (Usuarios, Mensajes, Salas)
-│   ├── templates/      # Vistas HTML (index.html, landing.html)
-│   └── views.py        # Controladores HTTP
-├── delasgargolas/
-│   ├── asgi.py         # Configuración del servidor asíncrono
-│   └── settings.py     # Configuración global
-└── manage.py           # Gestor de comandos Django
+│   ├── consumers.py      # Lógica CORE de WebSockets (Receive, Save, Send)
+│   ├── models.py         # Definición de tablas SQL
+│   ├── views.py          # API Endpoints (Login, Uploads, History)
+│   ├── urls.py           # Rutas HTTP (/app, /welcome)
+│   └── templates/
+│       └── chat/
+│           ├── index.html       # Aplicación Web (Chat UI)
+│           └── landing.html     # Página de Marketing (Entrada)
+├── delasgargolas/        # Configuración del Proyecto (settings.py, asgi.py)
+├── media/                # Almacenamiento de avatares, audios y fotos
+├── db.sqlite3            # Archivo físico de Base de Datos
+└── manage.py             # CLI Django
 ```
 
 ---
 
-## 👥 Contribuidores
-*   **Desarrollado por**: Froiland Meñana (Equipo DeLasGargolas)
-*   **Rol**: Lead Developer & Architect
+## 5. Protocolo de Seguridad "Zero-Trust"
+
+El frontend implementa una pasarela de permisos estricta:
+1.  Al cargar, **bloquea** toda interacción.
+2.  Solicita explícitamente:
+    *   Acceso a Micrófono/Cámara (getUserMedia).
+    *   Desbloqueo de AudioContext (para autoplay en Safari/iOS).
+3.  Solo tras la aprobación del usuario se establece la conexión WebSocket.
+4.  Si se detecta HTTP en LAN, muestra instrucciones para `chrome://flags` para bypass de seguridad.
 
 ---
-
-© 2025 DeLasGargolas Inc. Todos los derechos reservados.
+**© 2025 GARGOLAS SYSTEM DEV TEAM**

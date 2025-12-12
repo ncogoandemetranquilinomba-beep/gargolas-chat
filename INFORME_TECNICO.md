@@ -1,7 +1,7 @@
 # INFORME TÉCNICO: GARGOLAS CHAT v3.0 PRO
 
 **Fecha de Emisión:** 11 de Diciembre, 2025  
-**Versión del Software:** v3.0 (Producción / Gold Master)  
+**Versión del Software:** v3.2 (Persistent / Production Ready)  
 **Desarrollador Principal:** Froiland Meñana & Equipo DeepMind (Antigravity)
 
 ---
@@ -32,6 +32,17 @@ Se ha integrado un sistema de asignación de avatares generados por Inteligencia
 ### 2.4 Experiencia Sensorial (Haptics & Audio)
 - **Feedback Háptico:** Uso de la API `navigator.vibrate` para dar "golpecitos" físicos al usuario al enviar mensajes o recibir alertas.
 - **Audio Sintetizado:** Tonos generados en tiempo real mediante `AudioContext` (Oscillators), eliminando la dependencia de archivos `.mp3` externos y asegurando que el sonido funcione siempre, incluso offline.
+
+
+### 2.5 Persistencia y Sincronización Total (v3.2)
+- **Base de Datos Persistente:** Todos los mensajes (públicos y privados) ahora se guardan permanentemente en la base de datos del servidor, garantizando que ninguna conversación se pierda tras un reinicio.
+- **Historial de Chat (API):** Nueva API REST (`/api/history/`) que permite recuperar y mostrar automáticamente los últimos 50 mensajes al abrir una conversación.
+- **Limpieza de "Fantasmas":** Se eliminó código legado que generaba usuarios de prueba inconsistentes ("Metro", "Norte"), asegurando una lista de contactos limpia y real.
+- **Sincronización Multidispositivo:** Corrección crítica en la propagación de mensajes propios y estados de escritura entre múltiples sesiones (móvil/desktop) del mismo usuario.
+
+### 2.6 Robustez Técnica
+- **Socket Health-Check:** Se implementaron verificaciones de estado (`readyState`) antes de cada envío para prevenir errores silenciosos.
+- **Optimización de Código:** Refactorización completa de los *Consumers* de Django para soportar la nueva lógica de persistencia asíncrona.
 
 ---
 

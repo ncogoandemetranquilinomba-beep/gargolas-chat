@@ -24,6 +24,13 @@ class Message(models.Model):
     sender = models.ForeignKey(User, on_delete=models.CASCADE)
     content = models.TextField(blank=True, null=True)
     attachment = models.FileField(upload_to='attachments/', blank=True, null=True)
+    
+    # New Core Fields
+    msg_type = models.CharField(max_length=20, default='text') # text, image, audio, video, call_log
+    is_delivered = models.BooleanField(default=False)
+    is_read = models.BooleanField(default=False)
+    reaction = models.CharField(max_length=50, blank=True, null=True)
+    
     timestamp = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
